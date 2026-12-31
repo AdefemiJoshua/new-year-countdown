@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Year Countdown</title>
+<meta name="claude:search" content="A live New Year countdown clock that follows your device time. Shows days, hours, minutes and seconds, the current time, and fireworks at midnight. You can add your name to the greeting and preview the celebration.">
+<style>
+:root{--bg:#0b0d1f;--card:#171a36;--ink:#f6f3ea;--dim:#a6a9c8;--gold:#ffc94d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;text-align:center;min-height:100vh;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+main{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:28px 16px}
+h1{font-size:clamp(1.6rem,7vw,3rem);line-height:1.15}
+h1 span{color:var(--gold)}
+.dim{color:var(--dim)}
+#clock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:560px}
+.u{background:var(--card);border-radius:14px;padding:16px 2px}
+.u b{display:block;font-size:clamp(2rem,11vw,4.5rem);font-variant-numeric:tabular-nums}
+.u small{color:var(--dim);font-size:.75rem}
+#big{display:none;font-size:min(45vw,16rem);font-weight:800;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+#bar{width:100%;max-width:560px;height:8px;background:var(--card);border-radius:9px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--gold)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative;z-index:3}
+button,input{font:inherit;border-radius:10px;border:1px solid #3a3f6b;background:var(--card);color:var(--ink);padding:11px 16px}
+button{cursor:pointer}
+input{width:220px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<main>
+  <p class="dim" id="now">&nbsp;</p>
+  <h1 id="title" aria-live="polite">Counting down to <span>the New Year</span></h1>
+  <div id="clock">
+    <div class="u"><b id="d">--</b><small>DAYS</small></div>
+    <div class="u"><b id="h">--</b><small>HOURS</small></div>
+    <div class="u"><b id="m">--</b><small>MINUTES</small></div>
+    <div class="u"><b id="s">--</b><small>SECONDS</small></div>
+  </div>
+  <div id="big"></div>
+  <div id="bar"><div id="fill"></div></div>
+  <p class="dim" id="pct">&nbsp;</p>
+  <div class="row"><input id="name" maxlength="30" placeholder="Add your name" aria-label="Your name"></div>
+  <div class="row">
+    <button id="preview">Preview midnight</button>
+    <button id="sound">Sound: off</button>
+    <button id="full">Full screen</button>
+  </div>
+</main>
+<script>
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+let fake=null,audio=null,soundOn=false,party=false,parts=[],running=false,nextBurst=0;
+try{$('name').value=localStorage.getItem('nyName')||''}catch(e){}
+$('name').oninput=()=>{try{localStorage.setItem('nyName',$('name').value)}catch(e){}tick()};
+
+function tick(){
+  const real=Date.now(),now=new Date(real);
+  if(fake&&real>fake.end)fake=null;
+  const y=now.getFullYear(),target=fake?fake.target:new Date(y+1,0,1).getTime();
+  const left=Math.max(0,Math.ceil((target-real)/1000));
+  const isNewYear=fake?left===0:(now.getMonth()===0&&now.getDate()===1);
+  $('now').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+now.toLocaleTimeString();
+  const name=$('name').value.trim(),year=isNewYear&&!fake?y:new Date(target).getFullYear();
+  const last=!isNewYear&&left<=10;
+  $('title').textContent='';
+  const span=document.createElement('span');
+  span.textContent=isNewYear?year+'!':String(year);
+  $('title').append(isNewYear?'Happy New Year ':'Counting down to ',span);
+  if(isNewYear&&name){const p=document.createElement('div');p.textContent='from '+name;p.className='dim';$('title').append(p)}
+  $('clock').style.display=isNewYear||last?'none':'grid';
+  $('big').style.display=last?'block':'none';
+  $('big').textContent=left;
+  $('d').textContent=pad(Math.floor(left/86400));
+  $('h').textContent=pad(Math.floor(left/3600)%24);
+  $('m').textContent=pad(Math.floor(left/60)%60);
+  $('s').textContent=pad(left%60);
+  const start=new Date(y,0,1).getTime(),pct=isNewYear?0:(real-start)/(new Date(y+1,0,1)-start)*100;
+  $('fill').style.width=pct+'%';
+  $('pct').textContent=isNewYear?'A fresh year starts now.':pct.toFixed(3)+'% of '+y+' is gone';
+  if(isNewYear!==party){party=isNewYear;if(party&&!running){running=true;requestAnimationFrame(draw)}}
+}
+
+function boom(){
+  if(!soundOn||!audio)return;
+  const n=audio.sampleRate*.7,b=audio.createBuffer(1,n,audio.sampleRate),a=b.getChannelData(0);
+  for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+  src.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=.5;
+  src.connect(f).connect(g).connect(audio.destination);src.start();
+}
+
+const cv=$('fx'),cx=cv.getContext('2d');
+function size(){cv.width=innerWidth;cv.height=innerHeight}
+size();addEventListener('resize',size);
+function draw(t){
+  cx.clearRect(0,0,cv.width,cv.height);
+  if(party&&t>nextBurst){
+    nextBurst=t+350+Math.random()*500;
+    const x=cv.width*(.1+Math.random()*.8),y=cv.height*(.08+Math.random()*.45),hue=Math.random()*360;
+    for(let i=0;i<70;i++){const a=Math.random()*6.283,v=1+Math.random()*4;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,hue})}
+    boom();
+  }
+  parts=parts.filter(p=>p.life>0);
+  for(const p of parts){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.vx*=.98;p.life-=.012;
+    cx.fillStyle=`hsla(${p.hue},95%,65%,${Math.max(p.life,0)})`;
+    cx.fillRect(p.x,p.y,3,3);
+  }
+  if(party||parts.length)requestAnimationFrame(draw);else running=false;
+}
+
+function unlock(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
+$('sound').onclick=()=>{unlock();soundOn=!soundOn;$('sound').textContent='Sound: '+(soundOn?'on':'off')};
+$('preview').onclick=()=>{const n=Date.now();fake={target:n+10000,end:n+22000};tick()};
+$('full').onclick=()=>{const p=document.documentElement.requestFullscreen?.();p?.catch(()=>{})};
+tick();setInterval(tick,200);
+</script>
+</body>
+</html>
