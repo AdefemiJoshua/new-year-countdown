@@ -30,6 +30,10 @@ const main = document.querySelector('main');
 main.style.textShadow = '0 1px 6px #000';
 // leave room for the credit line so the page does not scroll
 main.style.minHeight = 'calc(100vh - 44px)';
+const hotel = document.createElement('h2');
+hotel.textContent = 'TRANSCORP HILTON ABUJA';
+hotel.style.cssText = 'font-size:clamp(1.5rem,7.5vw,3.2rem);font-weight:800;letter-spacing:.08em;line-height:1.25;color:#ffc94d;margin-top:12px;text-shadow:0 2px 12px #000';
+main.appendChild(hotel);
 
 const link = (href, text) => '<a style="color:inherit" href="' + href + '">' + text + '</a>';
 const credit = document.createElement('p');
