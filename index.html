@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Year Countdown</title>
-<meta name="claude:search" content="A live New Year countdown clock that follows your device time. Shows days, hours, minutes and seconds, the current time, and fireworks at midnight. You can add your name to the greeting and preview the celebration.">
+<meta name="claude:search" content="A live New Year countdown clock that follows your device time. Shows days, hours, minutes and seconds, the current time, and fireworks at midnight.">
 <style>
 :root{--bg:#0b0d1f;--card:#171a36;--ink:#f6f3ea;--dim:#a6a9c8;--gold:#ffc94d}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -21,99 +21,125 @@ h1 span{color:var(--gold)}
 #big{display:none;font-size:min(45vw,16rem);font-weight:800;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
 #bar{width:100%;max-width:560px;height:8px;background:var(--card);border-radius:9px;overflow:hidden}
 #fill{height:100%;width:0;background:var(--gold)}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative;z-index:3}
-button,input{font:inherit;border-radius:10px;border:1px solid #3a3f6b;background:var(--card);color:var(--ink);padding:11px 16px}
-button{cursor:pointer}
-input{width:220px;text-align:center}
 </style>
 </head>
 <body><script defer src="bg.js?v=2"></script>
 <canvas id="fx"></canvas>
 <main>
-  <p class="dim" id="now">&nbsp;</p>
-  <h1 id="title" aria-live="polite">Counting down to <span>the New Year</span></h1>
-  <div id="clock">
-    <div class="u"><b id="d">--</b><small>DAYS</small></div>
-    <div class="u"><b id="h">--</b><small>HOURS</small></div>
-    <div class="u"><b id="m">--</b><small>MINUTES</small></div>
-    <div class="u"><b id="s">--</b><small>SECONDS</small></div>
-  </div>
-  <div id="big"></div>
-  <div id="bar"><div id="fill"></div></div>
-  <p class="dim" id="pct">&nbsp;</p>
-  <div class="row"><input id="name" maxlength="30" placeholder="Add your name" aria-label="Your name"></div>
-  <div class="row">
-    <button id="preview">Preview midnight</button>
-    <button id="sound">Sound: off</button>
-    <button id="full">Full screen</button>
-  </div>
+<p class="dim" id="now">&nbsp;</p>
+<h1 id="title" aria-live="polite">Counting down to <span>the New Year</span></h1>
+<div id="clock">
+<div class="u"><b id="d">--</b><small>DAYS</small></div>
+<div class="u"><b id="h">--</b><small>HOURS</small></div>
+<div class="u"><b id="m">--</b><small>MINUTES</small></div>
+<div class="u"><b id="s">--</b><small>SECONDS</small></div>
+</div>
+<div id="big"></div>
+<div id="bar"><div id="fill"></div></div>
+<p class="dim" id="pct">&nbsp;</p>
 </main>
 <script>
 const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
-let fake=null,audio=null,soundOn=false,party=false,parts=[],running=false,nextBurst=0;
-try{$('name').value=localStorage.getItem('nyName')||''}catch(e){}
-$('name').oninput=()=>{try{localStorage.setItem('nyName',$('name').value)}catch(e){}tick()};
+const test=new URLSearchParams(location.search).has('preview');
+const fake=test?{target:Date.now()+10000,end:Date.now()+45000}:null;
+let audio=null,party=false,parts=[],rockets=[],running=false,next=0,began=0,last=0;
 
 function tick(){
-  const real=Date.now(),now=new Date(real);
-  if(fake&&real>fake.end)fake=null;
-  const y=now.getFullYear(),target=fake?fake.target:new Date(y+1,0,1).getTime();
-  const left=Math.max(0,Math.ceil((target-real)/1000));
-  const isNewYear=fake?left===0:(now.getMonth()===0&&now.getDate()===1);
-  $('now').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+now.toLocaleTimeString();
-  const name=$('name').value.trim(),year=isNewYear&&!fake?y:new Date(target).getFullYear();
-  const last=!isNewYear&&left<=10;
-  $('title').textContent='';
-  const span=document.createElement('span');
-  span.textContent=isNewYear?year+'!':String(year);
-  $('title').append(isNewYear?'Happy New Year ':'Counting down to ',span);
-  if(isNewYear&&name){const p=document.createElement('div');p.textContent='from '+name;p.className='dim';$('title').append(p)}
-  $('clock').style.display=isNewYear||last?'none':'grid';
-  $('big').style.display=last?'block':'none';
-  $('big').textContent=left;
-  $('d').textContent=pad(Math.floor(left/86400));
-  $('h').textContent=pad(Math.floor(left/3600)%24);
-  $('m').textContent=pad(Math.floor(left/60)%60);
-  $('s').textContent=pad(left%60);
-  const start=new Date(y,0,1).getTime(),pct=isNewYear?0:(real-start)/(new Date(y+1,0,1)-start)*100;
-  $('fill').style.width=pct+'%';
-  $('pct').textContent=isNewYear?'A fresh year starts now.':pct.toFixed(3)+'% of '+y+' is gone';
-  if(isNewYear!==party){party=isNewYear;if(party&&!running){running=true;requestAnimationFrame(draw)}}
+const real=Date.now(),now=new Date(real),demo=fake&&real<fake.end?fake:null;
+const y=now.getFullYear(),target=demo?demo.target:new Date(y+1,0,1).getTime();
+const left=Math.max(0,Math.ceil((target-real)/1000));
+const isNewYear=demo?left===0:(now.getMonth()===0&&now.getDate()===1);
+$('now').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+now.toLocaleTimeString();
+const year=demo?y+1:isNewYear?y:new Date(target).getFullYear();
+const final=!isNewYear&&left<=10;
+$('title').textContent='';
+const span=document.createElement('span');
+span.textContent=isNewYear?year+'!':String(year);
+$('title').append(isNewYear?'Happy New Year ':'Counting down to ',span);
+$('clock').style.display=isNewYear||final?'none':'grid';
+$('big').style.display=final?'block':'none';
+$('big').textContent=left;
+$('d').textContent=pad(Math.floor(left/86400));
+$('h').textContent=pad(Math.floor(left/3600)%24);
+$('m').textContent=pad(Math.floor(left/60)%60);
+$('s').textContent=pad(left%60);
+const start=new Date(y,0,1).getTime(),pct=isNewYear?0:(real-start)/(new Date(y+1,0,1)-start)*100;
+$('fill').style.width=pct+'%';
+$('pct').textContent=isNewYear?'A fresh year starts now.':pct.toFixed(3)+'% of '+y+' is gone';
+if(isNewYear!==party){party=isNewYear;if(party){began=0;next=0;if(!running){running=true;last=0;requestAnimationFrame(draw)}}}
 }
 
-function boom(){
-  if(!soundOn||!audio)return;
-  const n=audio.sampleRate*.7,b=audio.createBuffer(1,n,audio.sampleRate),a=b.getChannelData(0);
-  for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
-  const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
-  src.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=.5;
-  src.connect(f).connect(g).connect(audio.destination);src.start();
+function noise(len,freq,vol){
+if(!audio||audio.state!=='running')return;
+const n=Math.floor(audio.sampleRate*len),b=audio.createBuffer(1,n,audio.sampleRate),a=b.getChannelData(0);
+for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+src.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;
+src.connect(f).connect(g).connect(audio.destination);src.start();
 }
 
 const cv=$('fx'),cx=cv.getContext('2d');
 function size(){cv.width=innerWidth;cv.height=innerHeight}
 size();addEventListener('resize',size);
-function draw(t){
-  cx.clearRect(0,0,cv.width,cv.height);
-  if(party&&t>nextBurst){
-    nextBurst=t+350+Math.random()*500;
-    const x=cv.width*(.1+Math.random()*.8),y=cv.height*(.08+Math.random()*.45),hue=Math.random()*360;
-    for(let i=0;i<70;i++){const a=Math.random()*6.283,v=1+Math.random()*4;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,hue})}
-    boom();
-  }
-  parts=parts.filter(p=>p.life>0);
-  for(const p of parts){
-    p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.vx*=.98;p.life-=.012;
-    cx.fillStyle=`hsla(${p.hue},95%,65%,${Math.max(p.life,0)})`;
-    cx.fillRect(p.x,p.y,3,3);
-  }
-  if(party||parts.length)requestAnimationFrame(draw);else running=false;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const G=.05;
+
+function launch(x){
+const h=cv.height,top=h*rnd(.08,.42);
+rockets.push({x:cv.width*(x??rnd(.08,.92)),y:h,vx:rnd(-.6,.6),vy:-Math.sqrt(2*G*3*(h-top)),g:G*3,hue:rnd(0,360)});
 }
 
+function burst(r){
+const type=['peony','ring','willow','crackle','double','heart'][Math.floor(rnd(0,6))];
+const s=Math.max(.7,Math.min(cv.width,cv.height)/650);
+const add=(vx,vy,o)=>parts.push(Object.assign({x:r.x,y:r.y,vx:vx*s,vy:vy*s,life:1,fade:.012,drag:.975,g:G,hue:r.hue,light:62,w:2.6},o));
+const shell=(n,v,o)=>{for(let i=0;i<n;i++){const a=rnd(0,6.283),k=v*Math.sqrt(Math.random());add(Math.cos(a)*k,Math.sin(a)*k,o)}};
+if(type==='ring'){for(let i=0;i<80;i++){const a=i/80*6.283;add(Math.cos(a)*5,Math.sin(a)*5)}shell(30,2,{hue:r.hue+180})}
+else if(type==='willow')shell(150,6,{hue:42,drag:.96,g:G*.7,fade:.006,w:2});
+else if(type==='crackle')shell(130,6.5,{twinkle:true,light:80,fade:.011});
+else if(type==='double'){shell(100,7);shell(60,3.5,{hue:r.hue+150})}
+else if(type==='heart'){for(let i=0;i<90;i++){const t=i/90*6.283;add(16*Math.sin(t)**3*.3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.3,{hue:345,g:G*.4})}}
+else shell(140,7);
+add(0,0,{life:1,fade:.09,w:40*s,light:92,glow:true});
+noise(1.1,700,.6);
+if(type==='crackle')setTimeout(()=>noise(.5,5000,.25),350);
+}
+
+function draw(t){
+const dt=Math.min(3,last?(t-last)/16.67:1);last=t;
+cx.globalCompositeOperation='destination-out';
+cx.fillStyle=`rgba(0,0,0,${1-Math.pow(.75,dt)})`;
+cx.fillRect(0,0,cv.width,cv.height);
+cx.globalCompositeOperation='lighter';
+if(party){
+if(!began){began=t;next=t;[.2,.5,.8].forEach(launch)}
+if(t>=next){
+const c=(t-began)%30000;
+if(c>22000){launch();launch();next=t+260}
+else{launch();if(Math.random()<.35)launch();next=t+rnd(350,800)}
+}
+}
+rockets=rockets.filter(r=>{
+r.x+=r.vx*dt;r.y+=r.vy*dt;r.vy+=r.g*dt;
+if(r.vy>=-1){burst(r);return false}
+cx.fillStyle='#ffe9b0';cx.fillRect(r.x-1.5,r.y-1.5,3,6);
+return true;
+});
+parts=parts.filter(p=>{
+p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(p.drag,dt);p.vy=p.vy*Math.pow(p.drag,dt)+p.g*dt;p.life-=p.fade*dt;
+if(p.life<=0)return false;
+if(p.twinkle&&p.life<.55&&Math.random()<.5)return true;
+cx.fillStyle=`hsla(${p.hue},100%,${p.light}%,${p.glow?p.life*.35:p.life})`;
+cx.beginPath();cx.arc(p.x,p.y,p.w/2+(p.glow?0:p.life*.6),0,6.283);cx.fill();
+return true;
+});
+if(party||parts.length||rockets.length)requestAnimationFrame(draw);
+else{running=false;cx.clearRect(0,0,cv.width,cv.height)}
+}
+
+// browsers only allow sound after a tap, click or key press
 function unlock(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
-$('sound').onclick=()=>{unlock();soundOn=!soundOn;$('sound').textContent='Sound: '+(soundOn?'on':'off')};
-$('preview').onclick=()=>{const n=Date.now();fake={target:n+10000,end:n+22000};tick()};
-$('full').onclick=()=>{const p=document.documentElement.requestFullscreen?.();p?.catch(()=>{})};
+addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
 tick();setInterval(tick,200);
 </script>
 </body>
