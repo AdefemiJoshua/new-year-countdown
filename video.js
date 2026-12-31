@@ -17,7 +17,7 @@ fetch('Fireworks.mp4').then(r => r.ok ? r.blob() : Promise.reject()).then(b => {
 if (!on) v.src = URL.createObjectURL(b);
 }).catch(() => {});
 const start = () => {
-v.muted = !tapped;
+v.muted = false; // try with sound first; muted only if the browser refuses
 v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
 };
 v.addEventListener('playing', () => {
