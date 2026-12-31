@@ -33,7 +33,7 @@ if (on) { v.muted = false; v.play().catch(() => {}); hint.style.display = 'none'
 else { v.muted = false; v.play().catch(() => {}); v.pause(); } // lets sound start by itself at 12
 });
 setInterval(() => {
-if (party === on) return;
+if (on || !party) return; // after midnight, keep looping until the page is closed
 on = party;
 if (on) { v.currentTime = 0; start(); return; }
 v.pause();
