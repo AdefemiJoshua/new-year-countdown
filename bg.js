@@ -1,4 +1,4 @@
-// Background slideshow and hotel write-up. Licences are credited at the bottom of the page.
+// Background slideshow. Photo licences are credited in the small line at the bottom.
 (() => {
 const base = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
 const photos = [
@@ -26,22 +26,14 @@ layers[current].style.opacity = 0;
 current = (current + 1) % layers.length;
 layers[current].style.opacity = 1;
 }, 8000);
-document.querySelector('main').style.textShadow = '0 1px 6px #000';
+const main = document.querySelector('main');
+main.style.textShadow = '0 1px 6px #000';
+// leave room for the credit line so the page does not scroll
+main.style.minHeight = 'calc(100vh - 44px)';
 
 const link = (href, text) => '<a style="color:inherit" href="' + href + '">' + text + '</a>';
-const figure = (id, src, caption) => '<figure style="margin:18px 0"><a href="https://www.flickr.com/photos/mifl68/' + id + '/"><img loading="lazy" style="width:100%;height:auto;border-radius:10px" src="' + src + '" alt="' + caption + '"></a><figcaption style="font-size:.75rem;color:#a6a9c8">' + caption + ' Photo: Simon Jones, 2008, ' + link('https://creativecommons.org/licenses/by-nc-nd/2.0/', 'CC BY-NC-ND 2.0') + '</figcaption></figure>';
-const about = document.createElement('section');
-about.style.cssText = 'position:relative;max-width:640px;margin:0 auto 24px;padding:24px 20px;background:rgba(11,13,31,.88);border-radius:14px;text-align:left;line-height:1.65';
-about.innerHTML = '<h2 style="color:#ffc94d;margin-bottom:12px">Transcorp Hilton</h2>' +
-'<p style="margin-bottom:12px">Transcorp Hilton Abuja is one of the best-known addresses in Nigeria\'s capital. It welcomed its first guest on 21 April 1987 as the Nicon Hilton, and sits on Aguiyi Ironsi Street in Maitama.</p>' +
-'<p style="margin-bottom:12px">With more than 600 rooms, swimming pools, tennis courts, a fitness centre, restaurants, bars and large event halls, it serves business travellers and families alike.</p>' +
-'<p>Over the years it has hosted major gatherings, including ECOWAS, Commonwealth and World Economic Forum meetings. For many people, it is a landmark of Abuja itself.</p>' +
-figure('2406241258', 'https://live.staticflickr.com/2330/2406241258_b101f1d8a6_b.jpg', 'View from the Hilton towards the hills.') +
-figure('2405408145', 'https://live.staticflickr.com/2283/2405408145_3d72ccc313_b.jpg', 'View from the Hilton across the city.');
-document.body.appendChild(about);
-
 const credit = document.createElement('p');
-credit.style.cssText = 'font-size:.7rem;padding:0 16px 16px;color:#d5d7ee;position:relative;z-index:3';
-credit.innerHTML = 'Background photos: ' + link('https://www.flickr.com/photos/markhillary/2995154696/', 'pool') + ' and ' + link('https://www.flickr.com/photos/markhillary/2995154324/', 'piano lounge bar') + ' by Mark Hillary, ' + link('https://creativecommons.org/licenses/by/2.0/', 'CC BY 2.0') + '. Others by Jummy001 and Kaizenify, ' + link('https://commons.wikimedia.org/w/index.php?search=Transcorp+Hilton+Abuja', 'Wikimedia Commons') + ', ' + link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0') + '. Backgrounds are darkened and cropped to fit.';
+credit.style.cssText = 'font-size:.6rem;line-height:14px;padding:0 8px 8px;color:#a6a9c8;position:relative;z-index:3';
+credit.innerHTML = 'Photos: ' + link('https://www.flickr.com/photos/markhillary/2995154696/', 'pool') + ', ' + link('https://www.flickr.com/photos/markhillary/2995154324/', 'lounge') + ' by Mark Hillary (' + link('https://creativecommons.org/licenses/by/2.0/', 'CC BY 2.0') + '); others by Jummy001, Kaizenify, ' + link('https://commons.wikimedia.org/w/index.php?search=Transcorp+Hilton+Abuja', 'Wikimedia') + ' (' + link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0') + '). Darkened and cropped.';
 document.body.appendChild(credit);
 })();
